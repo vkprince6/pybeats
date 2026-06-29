@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: pybeats-by-veera
-Version: 0.1.1
+Version: 0.1.2
 Summary: Automatic sound feedback for Python code execution in Jupyter, Google Colab, and IPython.
 Author: Veerakumar C B
 License: MIT
