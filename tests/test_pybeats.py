@@ -22,10 +22,12 @@ def reset_config():
     config.quiet = False
     config.environment = "unknown"
     config.hooks_registered = False
+    config.exc_already_handled = False
     yield
     # Teardown: reset again
     config.enabled = False
     config.hooks_registered = False
+    config.exc_already_handled = False
 
 
 @pytest.fixture
@@ -187,6 +189,39 @@ class TestHooks:
             )
 
         mock_shell.showtraceback.assert_called_once()
+
+    def test_no_double_sound_on_runtime_error(self, mock_shell):
+        """
+        When _custom_exc_handler fires first, _on_post_run_cell must skip.
+        This prevents the error sound playing twice for NameError, ZeroDivisionError, etc.
+        """
+        from pybeats import hooks
+        from pybeats.config import config
+
+        config.enabled = True
+        config.environment = "jupyter"
+        config.quiet = True
+
+        tb = MagicMock()
+
+        with patch("pybeats.hooks.play_error") as mock_error:
+            # Step 1: exception handler fires
+            hooks._custom_exc_handler(
+                mock_shell, NameError, NameError("undefined_variable"), tb
+            )
+            assert config.exc_already_handled is True
+
+            # Step 2: post_run_cell fires — should skip
+            result = MagicMock()
+            result.error_before_exec = None
+            result.error_in_exec = NameError("undefined_variable")
+            result.success = False
+            hooks._on_post_run_cell(result)
+
+        # Sound must have played exactly ONCE
+        mock_error.assert_called_once_with("jupyter")
+        # Flag must be reset after post_run_cell
+        assert config.exc_already_handled is False
 
 
 # ── Core enable/disable tests ─────────────────────────────────────────────────

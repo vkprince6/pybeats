@@ -24,6 +24,10 @@ class _Config:
     # so we never register them twice.
     hooks_registered: bool = False
 
+    # Internal: flag to prevent double sound when both _custom_exc_handler
+    # AND _on_post_run_cell fire for the same runtime error.
+    exc_already_handled: bool = False
+
 
 # The single shared instance — import this everywhere.
 config = _Config()

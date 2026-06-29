@@ -35,6 +35,19 @@ UNREGISTRATION FLOW
       └── hooks.unregister(shell)
               ├── shell.events.unregister('post_run_cell', _on_post_run_cell)
               └── shell.set_custom_exc((Exception,), shell.CustomTB)  ← restore default
+
+DOUBLE-SOUND FIX
+────────────────
+For runtime errors (NameError, ZeroDivisionError, etc.), BOTH hooks fire:
+  1. _custom_exc_handler  → called first by IPython's exception machinery
+  2. _on_post_run_cell    → called after, sees error_in_exec is not None
+
+Without coordination this plays the error sound twice.
+Fix: _custom_exc_handler sets config.exc_already_handled = True.
+     _on_post_run_cell checks the flag, skips if set, then resets it.
+
+SyntaxError is ONLY caught by _custom_exc_handler (never reaches post_run_cell),
+so it plays exactly once regardless.
 """
 
 from __future__ import annotations
@@ -64,6 +77,11 @@ def _on_post_run_cell(result) -> None:
     this handler is still registered but simply does nothing.
     """
     if not config.enabled:
+        return
+
+    # If _custom_exc_handler already handled this error, skip — don't double-play.
+    if config.exc_already_handled:
+        config.exc_already_handled = False  # reset for next cell
         return
 
     # Did something go wrong?
@@ -101,11 +119,16 @@ def _custom_exc_handler(shell, etype, evalue, tb, tb_offset=None):
 
     After playing the sound, we MUST call shell.showtraceback() so the
     user still sees the error message. Never suppress errors silently.
+
+    We also set config.exc_already_handled = True so that _on_post_run_cell
+    (which fires right after) knows to skip — otherwise the same error
+    plays two sounds.
     """
     if config.enabled:
         if not config.quiet:
             print(f"[pybeats] ❌ {etype.__name__}")
         play_error(config.environment)
+        config.exc_already_handled = True  # signal post_run_cell to skip
 
     # Always show the original traceback — this is critical UX
     shell.showtraceback((etype, evalue, tb), tb_offset=tb_offset)
