@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# ── Project metadata ──────────────────────────────────────────────────────────
+[project]
+name = "pybeats-by-veera"
+version = "0.1.1"
+description = "Automatic sound feedback for Python code execution in Jupyter, Google Colab, and IPython."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "Veerakumar C B" }
+]
+keywords = ["jupyter", "colab", "ipython", "audio", "sound", "feedback", "developer-tools"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+    "Framework :: Jupyter",
+    "Framework :: IPython",
+]
+
+# Python 3.8+ for importlib.resources compatibility
+requires-python = ">=3.8"
+
+# ── Runtime dependencies ──────────────────────────────────────────────────────
+# IPython is the ONLY hard requirement — it provides the hook system.
+# playsound is OPTIONAL (only needed for terminal IPython on non-macOS/non-Windows).
+dependencies = [
+    "IPython>=7.0",
+]
+
+[project.optional-dependencies]
+# Users on Linux terminal IPython who want audio can install this extra
+terminal = ["playsound>=1.3.0"]
+# Full dev environment
+dev = [
+    "pytest>=7.0",
+    "pytest-mock",
+    "black",
+    "ruff",
+    "build",
+    "twine",
+]
+
+# ── Project URLs ──────────────────────────────────────────────────────────────
+[project.urls]
+Homepage = "https://github.com/vkprince6/pybeats"
+Repository = "https://github.com/vkprince6/pybeats"
+"Bug Tracker" = "https://github.com/vkprince6/pybeats/issues"
+
+# ── Package discovery & data files ───────────────────────────────────────────
+[tool.setuptools.packages.find]
+# Automatically find all Python packages (folders with __init__.py)
+where = ["."]
+include = ["pybeats*"]
+
+[tool.setuptools.package-data]
+# CRITICAL: This tells setuptools to include the audio files in the wheel.
+# Without this line, the .wav and .mp3 files would NOT be packaged.
+"pybeats.assets" = ["*.wav", "*.mp3"]
+
+# ── Tool configuration ────────────────────────────────────────────────────────
+[tool.black]
+line-length = 88
+target-version = ["py38"]
+
+[tool.ruff]
+line-length = 88
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"

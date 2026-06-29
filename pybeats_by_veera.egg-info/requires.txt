@@ -1,0 +1,12 @@
+IPython>=7.0
+
+[dev]
+pytest>=7.0
+pytest-mock
+black
+ruff
+build
+twine
+
+[terminal]
+playsound>=1.3.0
